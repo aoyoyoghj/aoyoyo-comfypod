@@ -1,0 +1,69 @@
+{
+  "1": {
+    "inputs": {
+      "video": "input_h3.mp4",
+      "force_rate": 24,
+      "custom_width": 0,
+      "custom_height": 0,
+      "frame_load_cap": 0,
+      "skip_first_frames": 0,
+      "select_every_nth": 1
+    },
+    "class_type": "VHS_LoadVideo",
+    "_meta": { "title": "Load Source H3 Video" }
+  },
+  "2": {
+    "inputs": {
+      "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": { "title": "H3 Video VAE" }
+  },
+  "3": {
+    "inputs": {
+      "pixels": ["1", 0],
+      "vae": ["2", 0]
+    },
+    "class_type": "VAEEncode",
+    "_meta": { "title": "Encode Video to H3 Latent" }
+  },
+  "4": {
+    "inputs": {
+      "model_name": "minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors"
+    },
+    "class_type": "LatentUpscaleModelLoader",
+    "_meta": { "title": "H3 3D Conv Latent Upscaler" }
+  },
+  "5": {
+    "inputs": {
+      "samples": ["3", 0],
+      "upscale_model": ["4", 0],
+      "vae": ["2", 0]
+    },
+    "class_type": "LatentUpscaleWithModel",
+    "_meta": { "title": "Upscale H3 Latent 2x" }
+  },
+  "6": {
+    "inputs": {
+      "samples": ["5", 0],
+      "vae": ["2", 0]
+    },
+    "class_type": "VAEDecode",
+    "_meta": { "title": "Decode Upscaled Video" }
+  },
+  "7": {
+    "inputs": {
+      "frame_rate": 24,
+      "loop_count": 0,
+      "filename_prefix": "Aoyoyo/h3_upscaled",
+      "format": "video/h264-mp4",
+      "pix_fmt": "yuv420p",
+      "crf": 17,
+      "save_metadata": true,
+      "images": ["6", 0],
+      "audio": ["1", 2]
+    },
+    "class_type": "VHS_VideoCombine",
+    "_meta": { "title": "Save Upscaled MP4" }
+  }
+}
