@@ -21,6 +21,15 @@ APP_DIR="${APP_DIR:-/opt/aoyoyo}"
 LOG_DIR="/tmp/aoyoyo_logs"
 mkdir -p "${LOG_DIR}" /workspace "${HF_HOME}"
 
+MODELS="${MODELS:-h3core,aoyoyoh3,h3upscaler}"
+if [ "${AUTO_INCLUDE_UPSCALER:-true}" = "true" ] && [ "${MODELS}" != "none" ]; then
+    case ",${MODELS}," in
+        *,h3upscaler,*) ;;
+        *,aoyoyoh3,*|*,h3,*) MODELS="${MODELS},h3upscaler" ;;
+    esac
+fi
+export MODELS
+
 echo "============================================================"
 echo "  Aoyoyo GHJ — ComfyPod Zero-Volume Boot"
 echo "  MODELS=${MODELS:-none}"
