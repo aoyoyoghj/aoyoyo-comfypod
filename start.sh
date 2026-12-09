@@ -7,18 +7,19 @@
 #   - JupyterLab (:8888)
 #   - Aoyoyo Studio Dashboard (:8189)
 #   - ComfyUI (:8188)
-#   - Zero-Volume Model Downloader (MODELS=h3core,aiangelh3,h3,h3upscaler,qwen-image,moss-image,z-image-turbo)
+#   - Zero-Volume Model Downloader (MODELS=h3core,aoyoyoh3,h3,h3upscaler,qwen-image,moss-image,z-image-turbo)
 # ==============================================================================
 set -uo pipefail
 
 export PATH="/opt/venv/bin:${PATH}"
 export HF_HUB_ENABLE_HF_TRANSFER="${HF_HUB_ENABLE_HF_TRANSFER:-1}"
+export HF_HOME="/workspace/.cache/huggingface"
 
 COMFY_DIR="${COMFY_DIR:-/workspace/ComfyUI}"
 OPT_COMFY="/opt/ComfyUI"
 APP_DIR="${APP_DIR:-/opt/aoyoyo}"
 LOG_DIR="/tmp/aoyoyo_logs"
-mkdir -p "${LOG_DIR}" /workspace
+mkdir -p "${LOG_DIR}" /workspace "${HF_HOME}"
 
 echo "============================================================"
 echo "  Aoyoyo GHJ — ComfyPod Zero-Volume Boot"
@@ -36,7 +37,22 @@ if [ -n "${PUBLIC_KEY:-}" ]; then
     echo "[boot] SSH server started on :22"
 fi
 
-# 2. Zero-Volume ComfyUI setup: symlink /opt/ComfyUI -> /workspace/ComfyUI if missing
+# 2. Zero-Volume ComfyUI setup:
+#    CRITICAL: /opt/ComfyUI lives on the 30 GB Container Disk, while /workspace is the
+#    100 GB Pod Volume Disk. Keep heavy dirs (models, input, output) on /workspace
+#    and symlink them into /opt/ComfyUI so 40+ GB models never exhaust Container Disk!
+for d in models input output; do
+    mkdir -p "/workspace/${d}"
+    if [ -d "${OPT_COMFY}/${d}" ] && [ ! -L "${OPT_COMFY}/${d}" ]; then
+        cp -rn "${OPT_COMFY}/${d}/." "/workspace/${d}/" 2>/dev/null || true
+        rm -rf "${OPT_COMFY}/${d}"
+    fi
+    if [ ! -L "${OPT_COMFY}/${d}" ]; then
+        ln -s "/workspace/${d}" "${OPT_COMFY}/${d}"
+    fi
+done
+echo "[boot] Linked heavy ComfyUI dirs (models/input/output) -> /workspace (Volume Disk)"
+
 if [ ! -e "${COMFY_DIR}" ]; then
     ln -s "${OPT_COMFY}" "${COMFY_DIR}"
     echo "[boot] Linked ${OPT_COMFY} -> ${COMFY_DIR}"
