@@ -85,14 +85,15 @@ class CustomUrlDownloadRequest(BaseModel):
 
 
 class VideoGenRequest(BaseModel):
+    model: str = "aiangelh3"  # aiangelh3 | h3
     ref_image: str
     prompt: str
     width: int = 576
     height: int = 1024
     duration_sec: float = 5.0
-    steps: int = 6
+    steps: int = 8
     seed: int = -1
-    filename_prefix: str = "Aoyoyo/h3_ref2v"
+    filename_prefix: str = "Aoyoyo/aiangel_h3"
 
 
 class ImageGenRequest(BaseModel):
@@ -315,7 +316,14 @@ def api_generate_video(req: VideoGenRequest):
     ref_path = _resolve_safe_subpath(COMFY_DIR / "input", req.ref_image)
     if not ref_path.exists():
         raise HTTPException(status_code=400, detail=f"Reference image not found in input/: {req.ref_image}")
-    wf = _load_workflow("aoyoyo_h3_ref2v.json")
+    vid_models = {
+        "aiangelh3": ("aoyoyo_aiangel_h3.json", "Aoyoyo/aiangel_h3"),
+        "h3": ("aoyoyo_h3_ref2v.json", "Aoyoyo/h3_ref2v"),
+    }
+    if req.model not in vid_models:
+        raise HTTPException(status_code=400, detail=f"Unknown video model: {req.model}")
+    wf_file, default_prefix = vid_models[req.model]
+    wf = _load_workflow(wf_file)
     seed = req.seed if req.seed >= 0 else random.randint(1, 2**31 - 1)
     wf["7"]["inputs"]["image"] = req.ref_image
     wf["8"]["inputs"]["value"] = max(2.0, min(20.0, float(req.duration_sec)))
@@ -324,9 +332,9 @@ def api_generate_video(req: VideoGenRequest):
     wf["10"]["inputs"]["height"] = int(req.height)
     wf["11"]["inputs"]["noise_seed"] = seed
     wf["13"]["inputs"]["steps"] = max(2, min(24, int(req.steps)))
-    wf["19"]["inputs"]["filename_prefix"] = req.filename_prefix.strip() or "Aoyoyo/h3_ref2v"
+    wf["19"]["inputs"]["filename_prefix"] = req.filename_prefix.strip() or default_prefix
     res = _comfy_request("POST", "/prompt", {"prompt": wf})
-    return {"prompt_id": res.get("prompt_id"), "seed": seed, "workflow": "h3_ref2v"}
+    return {"prompt_id": res.get("prompt_id"), "seed": seed, "workflow": req.model}
 
 
 @app.post("/api/generate/image")
