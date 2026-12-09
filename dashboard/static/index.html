@@ -188,7 +188,7 @@
 
           <label>0. เลือกโมเดลวิดีโอ (Video Model)</label>
           <select id="vidModel" onchange="syncVidDefaults()">
-            <option value="aiangelh3" selected>AiAngelH3 v2 (Realistic Fine-Tune · 8 steps · แนะนำ)</option>
+            <option value="aoyoyoh3" selected>Aoyoyo H3 v2 (Realistic Fine-Tune · 8 steps · แนะนำ)</option>
             <option value="h3">MiniMax H3 Official + 4-Step Turbo (6 steps · เร็ว)</option>
           </select>
 
@@ -232,7 +232,7 @@
           </div>
 
           <label>ชื่อไฟล์นำหน้า (Output Prefix)</label>
-          <input type="text" id="vidPrefix" value="Aoyoyo/aiangel_h3" />
+          <input type="text" id="vidPrefix" value="Aoyoyo/h3_v2" />
 
           <div style="margin-top:16px;">
             <button class="btn primary" style="width:100%;padding:12px;font-size:14px;" id="btnGenVid" onclick="generateVideo()">🚀 Generate Video (H3)</button>
@@ -463,9 +463,9 @@ function setImgSize(w, h, chip) {
 
 function syncVidDefaults() {
   const m = document.getElementById('vidModel').value;
-  if (m === 'aiangelh3') {
+  if (m === 'aoyoyoh3') {
     document.getElementById('vidSteps').value = 8;
-    document.getElementById('vidPrefix').value = 'Aoyoyo/aiangel_h3';
+    document.getElementById('vidPrefix').value = 'Aoyoyo/h3_v2';
   } else {
     document.getElementById('vidSteps').value = 6;
     document.getElementById('vidPrefix').value = 'Aoyoyo/h3_ref2v';
