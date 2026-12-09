@@ -85,7 +85,7 @@ class CustomUrlDownloadRequest(BaseModel):
 
 
 class VideoGenRequest(BaseModel):
-    model: str = "aiangelh3"  # aiangelh3 | h3
+    model: str = "aoyoyoh3"  # aoyoyoh3 | h3
     ref_image: str
     prompt: str
     width: int = 576
@@ -93,7 +93,7 @@ class VideoGenRequest(BaseModel):
     duration_sec: float = 5.0
     steps: int = 8
     seed: int = -1
-    filename_prefix: str = "Aoyoyo/aiangel_h3"
+    filename_prefix: str = "Aoyoyo/h3_v2"
 
 
 class ImageGenRequest(BaseModel):
@@ -317,7 +317,7 @@ def api_generate_video(req: VideoGenRequest):
     if not ref_path.exists():
         raise HTTPException(status_code=400, detail=f"Reference image not found in input/: {req.ref_image}")
     vid_models = {
-        "aiangelh3": ("aoyoyo_aiangel_h3.json", "Aoyoyo/aiangel_h3"),
+        "aoyoyoh3": ("aoyoyo_h3_v2.json", "Aoyoyo/h3_v2"),
         "h3": ("aoyoyo_h3_ref2v.json", "Aoyoyo/h3_ref2v"),
     }
     if req.model not in vid_models:
