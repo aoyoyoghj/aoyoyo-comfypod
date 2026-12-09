@@ -101,12 +101,12 @@ else
     echo "[boot] No startup MODELS specified (you can trigger downloads anytime from :8189 Dashboard)."
 fi
 
-# 7. Launch ComfyUI on :8188 (foreground)
+# 7. Launch ComfyUI on :8188 (foreground, tee to comfyui.log for Studio Dashboard)
 echo "[boot] Starting ComfyUI on :8188..."
 cd "${COMFY_DIR}"
-exec python3 main.py \
+python3 main.py \
     --listen 0.0.0.0 \
     --port 8188 \
     --enable-cors-header \
     --preview-method auto \
-    ${COMFYUI_EXTRA_ARGS:-}
+    ${COMFYUI_EXTRA_ARGS:-} 2>&1 | tee -a "${LOG_DIR}/comfyui.log"

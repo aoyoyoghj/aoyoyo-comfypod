@@ -47,7 +47,7 @@ RUN pip install --upgrade pip wheel setuptools && \
 # 3. Core runtime tools (HF fast transfer, Studio Dashboard, JupyterLab, SageAttention/Comfy Kitchen deps)
 RUN pip install \
     huggingface_hub hf_transfer \
-    fastapi uvicorn[standard] psutil \
+    fastapi uvicorn[standard] python-multipart psutil \
     jupyterlab notebook \
     opencv-python-headless pillow numpy scipy einops safetensors \
     comfy-kitchen || true
