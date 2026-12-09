@@ -1,1 +1,824 @@
-<!-- init -->
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Aoyoyo GHJ — ComfyPod Studio v2.0</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --sidebar: #0e1422;
+      --card: #121a2b;
+      --card2: #172136;
+      --border: #23314d;
+      --text: #edf2fb;
+      --muted: #8ea2c2;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 248px; flex-shrink: 0; background: var(--sidebar); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 18px 14px; gap: 6px; position: sticky; top: 0; height: 100vh;
+    }
+    .brand { padding: 4px 8px 14px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+    .brand h1 { margin: 0; font-size: 17px; letter-spacing: .3px; background: linear-gradient(90deg,#38bdf8,#a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .brand .sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 10px; width: 100%; background: transparent; color: var(--muted);
+      border: 1px solid transparent; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
+      cursor: pointer; text-align: left; transition: .15s;
+    }
+    .nav-btn:hover { background: var(--card); color: var(--text); }
+    .nav-btn.active { background: linear-gradient(135deg, rgba(56,189,248,.16), rgba(129,140,248,.16)); color: #fff; border-color: rgba(56,189,248,.45); }
+    .nav-sep { height: 1px; background: var(--border); margin: 10px 4px; }
+    .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+
+    /* Main */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 22px; background: rgba(14,20,34,.85); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; background: var(--card); border: 1px solid var(--border); color: var(--text);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.err { background: var(--err); }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
+      background: var(--card2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: .15s;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary { background: linear-gradient(135deg,#38bdf8,#6366f1); color: #050b14; border: none; font-weight: 700; }
+    .btn.primary:hover { filter: brightness(1.1); color: #050b14; }
+    .btn.danger { background: rgba(239,68,68,.15); color: #fca5a5; border-color: rgba(239,68,68,.35); }
+    .btn.danger:hover { border-color: var(--err); color: #fff; }
+    .btn.sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+
+    .content { padding: 20px 24px; max-width: 1440px; width: 100%; margin: 0 auto; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    .studio-grid { display: grid; grid-template-columns: 440px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 1024px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; }
+      .studio-grid { grid-template-columns: 1fr; }
+    }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .card h2 { margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 12px 0 6px; }
+    label:first-child { margin-top: 0; }
+    input[type=text], input[type=number], select, textarea {
+      width: 100%; background: #0a101d; color: var(--text); border: 1px solid var(--border);
+      border-radius: 9px; padding: 9px 11px; font-size: 13px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 110px; line-height: 1.45; }
+
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+      background: #0b1220; border: 1px solid var(--border); color: var(--muted);
+    }
+    .chip.active, .chip:hover { border-color: var(--accent); color: var(--accent); background: rgba(56,189,248,.1); }
+
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: 12px; padding: 16px; text-align: center;
+      cursor: pointer; background: #0a101d; transition: .15s;
+    }
+    .dropzone:hover { border-color: var(--accent); background: rgba(56,189,248,.05); }
+    .dropzone img, .dropzone video { max-width: 100%; max-height: 220px; border-radius: 8px; margin-top: 8px; }
+
+    .preview-box {
+      min-height: 440px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #070b13; border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center;
+    }
+    .preview-box img, .preview-box video { max-width: 100%; max-height: 540px; border-radius: 10px; }
+
+    .status-bar {
+      margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 12.5px;
+      background: #0a101d; border: 1px solid var(--border); display: none;
+    }
+    .status-bar.show { display: block; }
+    .status-bar.ok { border-color: rgba(34,197,94,.5); color: #86efac; }
+    .status-bar.err { border-color: rgba(239,68,68,.5); color: #fca5a5; }
+
+    /* Gallery */
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
+    .g-item { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .g-media { height: 220px; background: #060910; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .g-media img, .g-media video { width: 100%; height: 100%; object-fit: cover; }
+    .g-meta { padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .g-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .g-acts { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    /* Tables & Logs */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    pre { background: #060a12; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12px; overflow: auto; max-height: 360px; color: #cbd5e1; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <h1>Aoyoyo ComfyPod</h1>
+    <div class="sub" id="podMeta">Studio v2.0 • Zero-Volume</div>
+  </div>
+
+  <button class="nav-btn active" onclick="switchTab('video', this)">🎬 Video Studio (H3)</button>
+  <button class="nav-btn" onclick="switchTab('image', this)">🖼️ Image Studio</button>
+  <button class="nav-btn" onclick="switchTab('upscale', this)">✨ Video Upscaler 2×</button>
+  <button class="nav-btn" onclick="switchTab('gallery', this)">🗂️ Outputs Gallery</button>
+  <div class="nav-sep"></div>
+  <button class="nav-btn" onclick="switchTab('models', this)">📦 Model Manager</button>
+  <button class="nav-btn" onclick="switchTab('system', this)">🖥️ System & Logs</button>
+
+  <div class="sidebar-foot">
+    <a class="btn primary" id="lnkComfy" target="_blank">เปิด ComfyUI :8188 ↗</a>
+    <a class="btn" id="lnkFiles" target="_blank">เปิด FileBrowser :8080 ↗</a>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="pills">
+      <span class="pill" id="pillComfy"><span class="dot warn"></span>ComfyUI: Checking...</span>
+      <span class="pill" id="pillGpu">GPU: -</span>
+      <span class="pill" id="pillDl">Models: Idle</span>
+    </div>
+    <div class="actions">
+      <button class="btn sm" onclick="comfyAction('/api/comfy/free')">🧹 Free VRAM</button>
+      <button class="btn sm danger" onclick="comfyAction('/api/comfy/interrupt')">⏹ Stop Job</button>
+      <button class="btn sm" onclick="comfyAction('/api/comfy/clear-queue')">🗑 Clear Queue</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- TAB 1: VIDEO STUDIO (H3) -->
+    <section id="tab-video" class="tab active">
+      <div class="studio-grid">
+        <div class="card">
+          <h2>🎬 MiniMax H3 Video Studio <span class="muted">Ref2VA + Audio</span></h2>
+
+          <label>1. รูปอ้างอิงตัวละคร / สินค้า (&lt;Picture 1&gt;)</label>
+          <div class="dropzone" onclick="document.getElementById('vidRefFile').click()">
+            <input type="file" id="vidRefFile" accept="image/*" style="display:none" onchange="uploadFile(this, 'video')" />
+            <div id="vidRefHint" class="muted">คลิกเพื่ออัปโหลดภาพ Reference (PNG / JPG / WEBP)</div>
+            <img id="vidRefPreview" style="display:none" />
+          </div>
+          <input type="hidden" id="vidRefName" />
+
+          <label style="display:flex;justify-content:space-between;align-items:center;">
+            <span>2. พรอมต์วิดีโอ (H3 Prompt)</span>
+            <button type="button" class="btn sm" onclick="fillH3Template()">✨ ใส่โครง H3</button>
+          </label>
+          <textarea id="vidPrompt" rows="7" placeholder="พิมพ์พรอมต์ H3 หรือกดปุ่ม ใส่โครง H3 ด้านบน..."></textarea>
+
+          <label>3. สัดส่วนภาพ (Aspect Ratio)</label>
+          <div class="chips" id="vidRatioChips">
+            <button type="button" class="chip active" onclick="setVidSize(576,1024,this)">9:16 แนวตั้ง (576×1024)</button>
+            <button type="button" class="chip" onclick="setVidSize(720,1280,this)">9:16 HD (720×1280)</button>
+            <button type="button" class="chip" onclick="setVidSize(1024,576,this)">16:9 แนวนอน (1024×576)</button>
+            <button type="button" class="chip" onclick="setVidSize(768,768,this)">1:1 จัตุรัส (768×768)</button>
+          </div>
+          <input type="hidden" id="vidW" value="576" />
+          <input type="hidden" id="vidH" value="1024" />
+
+          <div class="row3">
+            <div>
+              <label>ความยาว (วินาที)</label>
+              <input type="number" id="vidDur" value="5" min="2" max="15" step="1" />
+            </div>
+            <div>
+              <label>Steps (Turbo)</label>
+              <input type="number" id="vidSteps" value="6" min="4" max="12" />
+            </div>
+            <div>
+              <label>Seed (-1 สุ่ม)</label>
+              <input type="number" id="vidSeed" value="-1" />
+            </div>
+          </div>
+
+          <label>ชื่อไฟล์นำหน้า (Output Prefix)</label>
+          <input type="text" id="vidPrefix" value="Aoyoyo/h3_ref2v" />
+
+          <div style="margin-top:16px;">
+            <button class="btn primary" style="width:100%;padding:12px;font-size:14px;" id="btnGenVid" onclick="generateVideo()">🚀 Generate Video (H3)</button>
+          </div>
+          <div class="status-bar" id="vidStatus"></div>
+        </div>
+
+        <div class="card">
+          <h2>📺 ผลลัพธ์วิดีโอ (Preview &amp; Download)</h2>
+          <div class="preview-box" id="vidResultBox">
+            <div class="muted">อัปโหลดภาพ Reference + ใส่พรอมต์แล้วกด Generate Video<br/>วิดีโอพร้อมเสียงจะแสดงที่นี่ทันทีเมื่อเจนเสร็จ</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: IMAGE STUDIO -->
+    <section id="tab-image" class="tab">
+      <div class="studio-grid">
+        <div class="card">
+          <h2>🖼️ Image Studio <span class="muted">Text-to-Image</span></h2>
+
+          <label>เลือกโมเดลสร้างภาพ</label>
+          <select id="imgModel" onchange="syncImgDefaults()">
+            <option value="qwen-image">Qwen-Image 2.1 Turbo (INT8 · 8 steps · คมชัดมาก)</option>
+            <option value="moss-image">MOSS-Image SFT (INT8 · 24 steps · ผิว/แสงสมจริง)</option>
+            <option value="z-image-turbo">Z-Image Turbo (BF16 · 8 steps · เร็วมาก)</option>
+          </select>
+
+          <label>Positive Prompt</label>
+          <textarea id="imgPos" rows="5" placeholder="บรรยายภาพที่ต้องการ เช่น Editorial studio portrait in soft morning light, natural skin texture..."></textarea>
+
+          <label>Negative Prompt</label>
+          <textarea id="imgNeg" rows="2">blurry, low quality, watermark, distorted hands, extra fingers, extra limbs, deformed anatomy</textarea>
+
+          <label>สัดส่วนภาพ</label>
+          <div class="chips" id="imgRatioChips">
+            <button type="button" class="chip active" onclick="setImgSize(1024,1024,this)">1:1 (1024×1024)</button>
+            <button type="button" class="chip" onclick="setImgSize(768,1344,this)">9:16 (768×1344)</button>
+            <button type="button" class="chip" onclick="setImgSize(896,1152,this)">3:4 (896×1152)</button>
+            <button type="button" class="chip" onclick="setImgSize(1344,768,this)">16:9 (1344×768)</button>
+          </div>
+          <div class="row2">
+            <div><label>Width</label><input type="number" id="imgW" value="1024" step="64" /></div>
+            <div><label>Height</label><input type="number" id="imgH" value="1024" step="64" /></div>
+          </div>
+          <div class="row3">
+            <div><label>Steps</label><input type="number" id="imgSteps" value="8" min="4" max="40" /></div>
+            <div><label>CFG</label><input type="number" id="imgCfg" value="1.0" step="0.5" min="1" max="12" /></div>
+            <div><label>Batch (1-4)</label><input type="number" id="imgBatch" value="1" min="1" max="4" /></div>
+          </div>
+          <label>Seed (-1 สุ่ม)</label>
+          <input type="number" id="imgSeed" value="-1" />
+
+          <div style="margin-top:16px;">
+            <button class="btn primary" style="width:100%;padding:12px;font-size:14px;" id="btnGenImg" onclick="generateImage()">🎨 Generate Image</button>
+          </div>
+          <div class="status-bar" id="imgStatus"></div>
+        </div>
+
+        <div class="card">
+          <h2>🖼️ ผลลัพธ์ภาพ (Preview &amp; ส่งต่อทำวิดีโอ)</h2>
+          <div class="preview-box" id="imgResultBox">
+            <div class="muted">ภาพที่เจนเสร็จจะแสดงที่นี่ พร้อมปุ่มดาวน์โหลดและปุ่มส่งต่อไปทำวิดีโอ H3 ได้ในคลิกเดียว</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: VIDEO UPSCALER 2X -->
+    <section id="tab-upscale" class="tab">
+      <div class="studio-grid">
+        <div class="card">
+          <h2>✨ MiniMax H3 2× Video Upscaler <span class="muted">3D-Conv Latent</span></h2>
+          <div class="muted" style="margin-bottom:12px;">ขยายความละเอียดวิดีโอ H3 ขึ้น 2 เท่า พร้อมคงเสียงพูด/ดนตรีต้นฉบับไว้ครบ (ต้องดาวน์โหลดแพ็ก <b>h3upscaler</b> ก่อน)</div>
+
+          <label>อัปโหลดวิดีโอ MP4 (หรือกดปุ่ม "Upscale 2×" จากหน้า Gallery)</label>
+          <div class="dropzone" onclick="document.getElementById('upVidFile').click()">
+            <input type="file" id="upVidFile" accept="video/*" style="display:none" onchange="uploadFile(this, 'upscale')" />
+            <div id="upVidHint" class="muted">คลิกเพื่ออัปโหลดวิดีโอ MP4</div>
+            <video id="upVidPreview" controls style="display:none"></video>
+          </div>
+          <input type="hidden" id="upVidName" />
+
+          <label>ชื่อไฟล์นำหน้า</label>
+          <input type="text" id="upPrefix" value="Aoyoyo/h3_upscaled" />
+
+          <div style="margin-top:16px;">
+            <button class="btn primary" style="width:100%;padding:12px;font-size:14px;" id="btnUpscale" onclick="upscaleVideo()">✨ Upscale Video 2×</button>
+          </div>
+          <div class="status-bar" id="upStatus"></div>
+        </div>
+
+        <div class="card">
+          <h2>📺 วิดีโอหลังขยายความละเอียด 2×</h2>
+          <div class="preview-box" id="upResultBox">
+            <div class="muted">วิดีโอที่ขยายความละเอียดเสร็จแล้วจะแสดงที่นี่</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GALLERY -->
+    <section id="tab-gallery" class="tab">
+      <div class="card">
+        <h2>
+          <span>🗂️ Outputs Gallery (ผลงานทั้งหมดใน /workspace/ComfyUI/output)</span>
+          <div class="chips">
+            <button class="chip active" onclick="loadGallery('all', this)">ทั้งหมด</button>
+            <button class="chip" onclick="loadGallery('video', this)">🎬 วิดีโอ</button>
+            <button class="chip" onclick="loadGallery('image', this)">🖼️ รูปภาพ</button>
+            <button class="btn sm" onclick="loadGallery(curGalleryKind)">🔄 Refresh</button>
+          </div>
+        </h2>
+        <div class="gallery-grid" id="galleryGrid">
+          <div class="muted">กำลังโหลดแกลเลอรี...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MODEL MANAGER -->
+    <section id="tab-models" class="tab">
+      <div class="card" style="margin-bottom:18px;">
+        <h2>📦 Zero-Volume Model Packs (Hugging Face — โหลดตรงเข้า Pod)</h2>
+        <table>
+          <thead><tr><th>Pack</th><th>Description</th><th>Est. Size</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="packRows"><tr><td colspan="5">Loading...</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>🔗 Custom Model URL Downloader (วางลิงก์ .safetensors โหลดเข้าโฟลเดอร์ได้ทันที)</h2>
+        <div class="row2">
+          <div>
+            <label>Direct Model URL (Hugging Face / Civitai Direct Link)</label>
+            <input type="text" id="customUrl" placeholder="https://huggingface.co/.../resolve/main/model.safetensors" />
+          </div>
+          <div>
+            <label>โฟลเดอร์ปลายทางใน ComfyUI/models/</label>
+            <select id="customFolder">
+              <option value="loras">loras (LoRA)</option>
+              <option value="diffusion_models">diffusion_models (UNET / DiT)</option>
+              <option value="checkpoints">checkpoints (Checkpoint)</option>
+              <option value="vae">vae (VAE)</option>
+              <option value="text_encoders">text_encoders (CLIP / T5 / Qwen)</option>
+              <option value="controlnet">controlnet</option>
+              <option value="latent_upscale_models">latent_upscale_models</option>
+            </select>
+          </div>
+        </div>
+        <label>ตั้งชื่อไฟล์ (เว้นว่างได้เพื่อใช้ชื่อจาก URL)</label>
+        <input type="text" id="customFilename" placeholder="my_lora.safetensors" />
+        <div style="margin-top:12px;display:flex;gap:10px;align-items:center;">
+          <button class="btn primary" onclick="downloadCustomUrl()">⬇️ Download to Pod</button>
+          <span class="muted" id="customDlState"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: SYSTEM & LOGS -->
+    <section id="tab-system" class="tab">
+      <div class="row3" style="margin-bottom:16px;">
+        <div class="card"><div class="muted">GPU / VRAM</div><div style="font-size:18px;font-weight:700;margin-top:4px;" id="sysGpuName">-</div><div class="muted" id="sysGpuDetail">-</div></div>
+        <div class="card"><div class="muted">SYSTEM RAM</div><div style="font-size:18px;font-weight:700;margin-top:4px;" id="sysRam">-</div><div class="muted" id="sysCpu">-</div></div>
+        <div class="card"><div class="muted">DISK / DOWNLOADER</div><div style="font-size:18px;font-weight:700;margin-top:4px;" id="sysDisk">-</div><div class="muted" id="sysDl">-</div></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>📜 Service Logs</span>
+          <div class="chips">
+            <button class="chip active" onclick="selectLog('models', this)">models.log</button>
+            <button class="chip" onclick="selectLog('comfyui', this)">comfyui.log</button>
+            <button class="chip" onclick="selectLog('custom_dl', this)">custom_dl.log</button>
+            <button class="chip" onclick="selectLog('dashboard', this)">dashboard.log</button>
+            <button class="chip" onclick="selectLog('filebrowser', this)">filebrowser.log</button>
+          </div>
+        </h2>
+        <pre id="logBox">Loading logs...</pre>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+let curLog = 'models';
+let curGalleryKind = 'all';
+
+function portUrl(port) {
+  const host = window.location.host;
+  if (host.includes('-8189.proxy.runpod.net')) {
+    return window.location.protocol + '//' + host.replace('-8189.proxy.runpod.net', '-' + port + '.proxy.runpod.net');
+  }
+  return window.location.protocol + '//' + window.location.hostname + ':' + port;
+}
+document.getElementById('lnkComfy').href = portUrl(8188);
+document.getElementById('lnkFiles').href = portUrl(8080);
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (id === 'gallery') loadGallery(curGalleryKind);
+  if (id === 'system') loadLog();
+}
+
+function setStatus(elId, msg, cls='') {
+  const el = document.getElementById(elId);
+  el.className = 'status-bar show ' + cls;
+  el.textContent = msg;
+}
+
+function setVidSize(w, h, chip) {
+  document.getElementById('vidW').value = w;
+  document.getElementById('vidH').value = h;
+  document.querySelectorAll('#vidRatioChips .chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+}
+
+function setImgSize(w, h, chip) {
+  document.getElementById('imgW').value = w;
+  document.getElementById('imgH').value = h;
+  document.querySelectorAll('#imgRatioChips .chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+}
+
+function syncImgDefaults() {
+  const m = document.getElementById('imgModel').value;
+  if (m === 'moss-image') {
+    document.getElementById('imgSteps').value = 24;
+    document.getElementById('imgCfg').value = 3.5;
+  } else {
+    document.getElementById('imgSteps').value = 8;
+    document.getElementById('imgCfg').value = 1.0;
+  }
+}
+
+function fillH3Template() {
+  document.getElementById('vidPrompt').value =
+`subject_definitions:
+<Subject 1> is the person in <Picture 1>. Use <Picture 1> as the exact reference for face, hair, skin tone, and outfit.
+
+summary:
+[reference generation] Vertical 9:16 lifestyle video of <Subject 1> in soft natural daylight.
+
+retention_analysis:
+<Subject 1>: fully_preserved - face, hairstyle, body proportions, and outfit from <Picture 1> stay identical in every frame.
+
+detailed_description:
+[Shot 1] 00:00-00:05: Medium close-up. <Subject 1> looks naturally at the camera, smiles warmly, and moves smoothly with realistic anatomy.
+
+overall_soundscape:
+Clean natural indoor ambience, clear friendly voice.`;
+}
+
+async function uploadFile(input, target) {
+  const file = input.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  const statusId = target === 'video' ? 'vidStatus' : 'upStatus';
+  setStatus(statusId, 'กำลังอัปโหลดไฟล์...');
+  try {
+    const res = await fetch('/api/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Upload failed');
+    if (target === 'video') {
+      document.getElementById('vidRefName').value = data.filename;
+      document.getElementById('vidRefHint').textContent = `อัปโหลดแล้ว: ${data.filename} (${data.size_mb} MB)`;
+      const img = document.getElementById('vidRefPreview');
+      img.src = data.url; img.style.display = 'inline-block';
+    } else {
+      document.getElementById('upVidName').value = data.filename;
+      document.getElementById('upVidHint').textContent = `อัปโหลดแล้ว: ${data.filename} (${data.size_mb} MB)`;
+      const v = document.getElementById('upVidPreview');
+      v.src = data.url; v.style.display = 'inline-block';
+    }
+    setStatus(statusId, `อัปโหลดสำเร็จ: ${data.filename}`, 'ok');
+  } catch (e) {
+    setStatus(statusId, 'อัปโหลดไม่สำเร็จ: ' + e.message, 'err');
+  }
+}
+
+async function pollJob(promptId, statusId, resultBoxId, btnId, kind) {
+  const btn = document.getElementById(btnId);
+  btn.disabled = true;
+  const t0 = Date.now();
+  while (true) {
+    await new Promise(r => setTimeout(r, 2500));
+    try {
+      const res = await fetch('/api/job/' + encodeURIComponent(promptId));
+      const data = await res.json();
+      const sec = Math.round((Date.now() - t0) / 1000);
+      if (data.status === 'running') {
+        setStatus(statusId, `⏳ กำลังประมวลผลบน GPU... (${sec} วิ) • Job: ${promptId.slice(0,8)}`);
+      } else if (data.status === 'queued') {
+        setStatus(statusId, `🕒 อยู่ในคิวลำดับที่ ${data.position || 1}... (${sec} วิ)`);
+      } else if (data.status === 'completed') {
+        setStatus(statusId, `✅ เสร็จเรียบร้อยใน ${sec} วินาที!`, 'ok');
+        renderOutputs(resultBoxId, data.outputs || []);
+        btn.disabled = false;
+        return;
+      } else if (data.status === 'error') {
+        setStatus(statusId, '❌ ComfyUI แจ้ง Error: ' + JSON.stringify(data.messages || []), 'err');
+        btn.disabled = false;
+        return;
+      }
+    } catch (e) {
+      setStatus(statusId, '⚠️ เชื่อมต่อสถานะคิวไม่สำเร็จ: ' + e.message, 'err');
+      btn.disabled = false;
+      return;
+    }
+  }
+}
+
+function renderOutputs(boxId, outputs) {
+  const box = document.getElementById(boxId);
+  if (!outputs.length) {
+    box.innerHTML = '<div class="muted">งานเสร็จแล้ว แต่ไม่พบไฟล์ผลลัพธ์ (ลองเช็กแท็บ Gallery)</div>';
+    return;
+  }
+  box.innerHTML = outputs.map(o => `
+    <div style="width:100%;margin-bottom:14px;">
+      ${o.kind === 'video'
+        ? `<video src="${o.url}" controls autoplay loop playsinline></video>`
+        : `<img src="${o.url}" />`}
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+        <a class="btn primary sm" href="${o.url}?download=1" download="${o.filename}">⬇️ Download</a>
+        ${o.kind === 'image'
+          ? `<button class="btn sm" onclick="sendOutputTo('video','${o.subpath}')">🎬 ใช้ทำวิดีโอ H3</button>`
+          : `<button class="btn sm" onclick="sendOutputTo('upscale','${o.subpath}')">✨ ส่งขยาย 2×</button>`}
+      </div>
+    </div>
+  `).join('');
+}
+
+async function generateVideo() {
+  const ref_image = document.getElementById('vidRefName').value;
+  const prompt = document.getElementById('vidPrompt').value.trim();
+  if (!ref_image) return setStatus('vidStatus', 'กรุณาอัปโหลดรูปอ้างอิง <Picture 1> ก่อนครับ', 'err');
+  if (!prompt) return setStatus('vidStatus', 'กรุณาใส่พรอมต์วิดีโอก่อนครับ', 'err');
+  setStatus('vidStatus', 'กำลังส่งงานเข้าคิว ComfyUI...');
+  try {
+    const res = await fetch('/api/generate/video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ref_image,
+        prompt,
+        width: +document.getElementById('vidW').value,
+        height: +document.getElementById('vidH').value,
+        duration_sec: +document.getElementById('vidDur').value,
+        steps: +document.getElementById('vidSteps').value,
+        seed: +document.getElementById('vidSeed').value,
+        filename_prefix: document.getElementById('vidPrefix').value
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Queue failed');
+    pollJob(data.prompt_id, 'vidStatus', 'vidResultBox', 'btnGenVid', 'video');
+  } catch (e) {
+    setStatus('vidStatus', 'ส่งงานไม่สำเร็จ: ' + e.message, 'err');
+  }
+}
+
+async function generateImage() {
+  const positive = document.getElementById('imgPos').value.trim();
+  if (!positive) return setStatus('imgStatus', 'กรุณาใส่ Positive Prompt ก่อนครับ', 'err');
+  setStatus('imgStatus', 'กำลังส่งงานสร้างภาพเข้าคิว ComfyUI...');
+  try {
+    const res = await fetch('/api/generate/image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: document.getElementById('imgModel').value,
+        positive,
+        negative: document.getElementById('imgNeg').value,
+        width: +document.getElementById('imgW').value,
+        height: +document.getElementById('imgH').value,
+        steps: +document.getElementById('imgSteps').value,
+        cfg: +document.getElementById('imgCfg').value,
+        batch_size: +document.getElementById('imgBatch').value,
+        seed: +document.getElementById('imgSeed').value
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Queue failed');
+    pollJob(data.prompt_id, 'imgStatus', 'imgResultBox', 'btnGenImg', 'image');
+  } catch (e) {
+    setStatus('imgStatus', 'ส่งงานไม่สำเร็จ: ' + e.message, 'err');
+  }
+}
+
+async function upscaleVideo() {
+  const video = document.getElementById('upVidName').value;
+  if (!video) return setStatus('upStatus', 'กรุณาอัปโหลดวิดีโอ MP4 หรือเลือกจาก Gallery ก่อนครับ', 'err');
+  setStatus('upStatus', 'กำลังส่งงานขยาย 2× เข้าคิว ComfyUI...');
+  try {
+    const res = await fetch('/api/upscale/video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ video, filename_prefix: document.getElementById('upPrefix').value })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Queue failed');
+    pollJob(data.prompt_id, 'upStatus', 'upResultBox', 'btnUpscale', 'video');
+  } catch (e) {
+    setStatus('upStatus', 'ส่งงานไม่สำเร็จ: ' + e.message, 'err');
+  }
+}
+
+async function sendOutputTo(target, subpath) {
+  const res = await fetch('/api/output/to-input', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subpath })
+  });
+  const data = await res.json();
+  if (!res.ok) return alert(data.detail || 'Transfer failed');
+  if (target === 'video') {
+    document.getElementById('vidRefName').value = data.filename;
+    document.getElementById('vidRefHint').textContent = `เลือกจาก Gallery: ${data.filename}`;
+    const img = document.getElementById('vidRefPreview');
+    img.src = data.url; img.style.display = 'inline-block';
+    switchTab('video', document.querySelectorAll('.nav-btn')[0]);
+  } else {
+    document.getElementById('upVidName').value = data.filename;
+    document.getElementById('upVidHint').textContent = `เลือกจาก Gallery: ${data.filename}`;
+    const v = document.getElementById('upVidPreview');
+    v.src = data.url; v.style.display = 'inline-block';
+    switchTab('upscale', document.querySelectorAll('.nav-btn')[2]);
+  }
+}
+
+async function loadGallery(kind='all', chip=null) {
+  curGalleryKind = kind;
+  if (chip) {
+    chip.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+  }
+  const grid = document.getElementById('galleryGrid');
+  try {
+    const res = await fetch(`/api/gallery?kind=${kind}&limit=80`);
+    const data = await res.json();
+    if (!data.items.length) {
+      grid.innerHTML = '<div class="muted">ยังไม่มีไฟล์ผลงานใน /workspace/ComfyUI/output</div>';
+      return;
+    }
+    grid.innerHTML = data.items.map(it => `
+      <div class="g-item">
+        <div class="g-media">
+          ${it.kind === 'video'
+            ? `<video src="${it.url}" controls muted preload="metadata"></video>`
+            : `<a href="${it.url}" target="_blank"><img src="${it.url}" loading="lazy" /></a>`}
+        </div>
+        <div class="g-meta">
+          <div class="g-name" title="${it.subpath}">${it.filename}</div>
+          <div class="muted">${it.kind.toUpperCase()} • ${it.size_mb} MB</div>
+          <div class="g-acts">
+            <a class="btn sm primary" href="${it.url}?download=1" download="${it.filename}">⬇️ โหลด</a>
+            ${it.kind === 'image'
+              ? `<button class="btn sm" onclick="sendOutputTo('video','${it.subpath}')">🎬 ทำ H3</button>`
+              : `<button class="btn sm" onclick="sendOutputTo('upscale','${it.subpath}')">✨ 2×</button>`}
+            <button class="btn sm danger" onclick="deleteOutput('${it.subpath}')">🗑</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    grid.innerHTML = `<div class="muted">โหลดแกลเลอรีไม่สำเร็จ: ${e.message}</div>`;
+  }
+}
+
+async function deleteOutput(subpath) {
+  if (!confirm('ลบไฟล์ ' + subpath + ' ?')) return;
+  await fetch('/api/output/' + subpath, { method: 'DELETE' });
+  loadGallery(curGalleryKind);
+}
+
+async function triggerPack(packId) {
+  const res = await fetch('/api/models/download', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ packs: [packId] })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    alert(err.detail || 'Download failed');
+  }
+  refreshStatus();
+}
+
+async function downloadCustomUrl() {
+  const url = document.getElementById('customUrl').value.trim();
+  const folder = document.getElementById('customFolder').value;
+  const filename = document.getElementById('customFilename').value.trim();
+  if (!url) return alert('กรุณาวาง URL โมเดลก่อนครับ');
+  const res = await fetch('/api/models/download-url', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, folder, filename })
+  });
+  const data = await res.json();
+  if (!res.ok) return alert(data.detail || 'Download failed');
+  document.getElementById('customDlState').textContent = `กำลังดาวน์โหลด ${data.filename} → models/${data.folder}/ ...`;
+}
+
+async function comfyAction(path) {
+  try {
+    const res = await fetch(path, { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Action failed');
+    alert('✅ ' + (data.message || 'Done'));
+    refreshStatus();
+  } catch (e) {
+    alert('❌ ' + e.message);
+  }
+}
+
+function selectLog(name, chip) {
+  curLog = name;
+  chip.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  loadLog();
+}
+
+async function loadLog() {
+  try {
+    const res = await fetch('/api/logs/' + curLog);
+    const data = await res.json();
+    document.getElementById('logBox').textContent = data.content || '(empty)';
+  } catch (e) {}
+}
+
+async function refreshStatus() {
+  try {
+    const s = await (await fetch('/api/status')).json();
+    document.getElementById('podMeta').textContent = `v${s.version || '2.0'} • Pod: ${s.pod_id}`;
+
+    document.getElementById('pillComfy').innerHTML = s.comfyui.online
+      ? `<span class="dot ok"></span>ComfyUI Online (Run:${s.comfyui.running} / Q:${s.comfyui.pending})`
+      : `<span class="dot warn"></span>ComfyUI Starting...`;
+
+    if (s.gpus.length > 0) {
+      const g = s.gpus[0];
+      const vUsed = (g.vram_used_mb / 1024).toFixed(1);
+      const vTot = (g.vram_total_mb / 1024).toFixed(1);
+      document.getElementById('pillGpu').textContent = `${g.name.replace('NVIDIA ','')} • ${vUsed}/${vTot}GB • ${g.temp_c}°C`;
+      document.getElementById('sysGpuName').textContent = g.name;
+      document.getElementById('sysGpuDetail').textContent = `VRAM ${vUsed}/${vTot} GB | Util ${g.util_pct}% | ${g.temp_c}°C`;
+    } else {
+      document.getElementById('pillGpu').textContent = 'GPU: Local/CPU';
+      document.getElementById('sysGpuName').textContent = 'No GPU detected';
+    }
+
+    const dl = s.downloader || {};
+    const dlTxt = dl.current_file
+      ? `DL: ${dl.completed_files}/${dl.total_files}`
+      : (dl.status === 'done' ? `Models Ready (${dl.completed_files || 0})` : (dl.status || 'Idle'));
+    document.getElementById('pillDl').textContent = dlTxt;
+
+    document.getElementById('sysRam').textContent = `${s.system.ram_used_gb} / ${s.system.ram_total_gb} GB`;
+    document.getElementById('sysCpu').textContent = `CPU ${s.system.cpu_pct}%`;
+    document.getElementById('sysDisk').textContent = `${s.system.disk_used_gb} / ${s.system.disk_total_gb} GB`;
+    document.getElementById('sysDl').textContent = dl.current_file ? `Downloading ${dl.current_file}` : `Status: ${dl.status || 'idle'}`;
+
+    const cdl = s.custom_downloader || {};
+    if (cdl.status && cdl.status !== 'idle') {
+      document.getElementById('customDlState').textContent =
+        cdl.status === 'done' ? `✅ โหลดเสร็จ: ${cdl.filename} (${cdl.size_mb} MB)` :
+        cdl.status === 'error' ? `❌ ผิดพลาด: ${cdl.error}` :
+        `⏳ กำลังโหลด: ${cdl.filename} → ${cdl.folder}/`;
+    }
+
+    document.getElementById('packRows').innerHTML = (s.packs || []).map(p => `
+      <tr>
+        <td><b>${p.id}</b></td>
+        <td>${p.label}</td>
+        <td>~${p.size_gb} GB</td>
+        <td>${p.ready ? '<span class="dot ok"></span>Ready' : `<span class="dot warn"></span>${p.ready_files}/${p.total_files} files`}</td>
+        <td><button class="btn sm" onclick="triggerPack('${p.id}')" ${p.ready ? 'disabled' : ''}>${p.ready ? 'Installed' : '⬇️ Download'}</button></td>
+      </tr>
+    `).join('');
+
+    if (document.getElementById('tab-system').classList.contains('active')) loadLog();
+  } catch (e) {}
+}
+
+refreshStatus();
+setInterval(refreshStatus, 5000);
+</script>
+</body>
+</html>
