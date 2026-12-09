@@ -7,7 +7,7 @@
 #   - JupyterLab (:8888)
 #   - Aoyoyo Studio Dashboard (:8189)
 #   - ComfyUI (:8188)
-#   - Zero-Volume Model Downloader (MODELS=h3core,h3,h3upscaler,qwen-image,moss-image,z-image-turbo)
+#   - Zero-Volume Model Downloader (MODELS=h3core,aiangelh3,h3,h3upscaler,qwen-image,moss-image,z-image-turbo)
 # ==============================================================================
 set -uo pipefail
 
