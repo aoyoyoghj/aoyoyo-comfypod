@@ -186,6 +186,12 @@
         <div class="card">
           <h2>🎬 MiniMax H3 Video Studio <span class="muted">Ref2VA + Audio</span></h2>
 
+          <label>0. เลือกโมเดลวิดีโอ (Video Model)</label>
+          <select id="vidModel" onchange="syncVidDefaults()">
+            <option value="aiangelh3" selected>AiAngelH3 v2 (Realistic Fine-Tune · 8 steps · แนะนำ)</option>
+            <option value="h3">MiniMax H3 Official + 4-Step Turbo (6 steps · เร็ว)</option>
+          </select>
+
           <label>1. รูปอ้างอิงตัวละคร / สินค้า (&lt;Picture 1&gt;)</label>
           <div class="dropzone" onclick="document.getElementById('vidRefFile').click()">
             <input type="file" id="vidRefFile" accept="image/*" style="display:none" onchange="uploadFile(this, 'video')" />
@@ -216,8 +222,8 @@
               <input type="number" id="vidDur" value="5" min="2" max="15" step="1" />
             </div>
             <div>
-              <label>Steps (Turbo)</label>
-              <input type="number" id="vidSteps" value="6" min="4" max="12" />
+              <label>Steps</label>
+              <input type="number" id="vidSteps" value="8" min="4" max="20" />
             </div>
             <div>
               <label>Seed (-1 สุ่ม)</label>
@@ -226,7 +232,7 @@
           </div>
 
           <label>ชื่อไฟล์นำหน้า (Output Prefix)</label>
-          <input type="text" id="vidPrefix" value="Aoyoyo/h3_ref2v" />
+          <input type="text" id="vidPrefix" value="Aoyoyo/aiangel_h3" />
 
           <div style="margin-top:16px;">
             <button class="btn primary" style="width:100%;padding:12px;font-size:14px;" id="btnGenVid" onclick="generateVideo()">🚀 Generate Video (H3)</button>
@@ -455,6 +461,17 @@ function setImgSize(w, h, chip) {
   chip.classList.add('active');
 }
 
+function syncVidDefaults() {
+  const m = document.getElementById('vidModel').value;
+  if (m === 'aiangelh3') {
+    document.getElementById('vidSteps').value = 8;
+    document.getElementById('vidPrefix').value = 'Aoyoyo/aiangel_h3';
+  } else {
+    document.getElementById('vidSteps').value = 6;
+    document.getElementById('vidPrefix').value = 'Aoyoyo/h3_ref2v';
+  }
+}
+
 function syncImgDefaults() {
   const m = document.getElementById('imgModel').value;
   if (m === 'moss-image') {
@@ -576,6 +593,7 @@ async function generateVideo() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        model: document.getElementById('vidModel').value,
         ref_image,
         prompt,
         width: +document.getElementById('vidW').value,
