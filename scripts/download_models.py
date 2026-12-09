@@ -7,6 +7,7 @@ half-downloaded / truncated safetensors files.
 
 Supported MODELS packs:
   - h3core         : MiniMax H3 Text Encoder (Qwen3-VL 32B NVFP4) + Video VAE + Audio VAE
+  - aiangelh3      : AiAngelH3 v2 Realistic Fine-Tune INT8 (auto-includes h3core)
   - h3             : MiniMax H3 Ref2VA Pruned INT8 + 4-step Turbo LoRA (auto-includes h3core)
   - h3-fl2v        : MiniMax H3 First/Last Frame Pruned INT8 + 4-step Turbo LoRA (auto-includes h3core)
   - h3upscaler     : MiniMax H3 3D Conv Latent Upscaler FP16 + Refiner INT8 LoRA
@@ -47,6 +48,18 @@ MODEL_PACKS = {
                 "Comfy-Org/MiniMax-H3",
                 "vae/minimax_h3_audio_vae_fp32.safetensors",
                 "vae/minimax_h3_audio_vae_fp32.safetensors",
+            ),
+        ],
+    },
+    "aiangelh3": {
+        "label": "AiAngelH3 v2 (Realistic Fine-Tune INT8 · Recommended)",
+        "size_gb": 19.5,
+        "requires": ["h3core"],
+        "files": [
+            (
+                "AiAngelGallery/AiAngelH3",
+                "AiAngelH3-v2-int8.safetensors",
+                "diffusion_models/AiAngelH3-v2-int8.safetensors",
             ),
         ],
     },
