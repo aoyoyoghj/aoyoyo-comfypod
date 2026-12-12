@@ -69,25 +69,6 @@ RUN git clone --depth 1 https://github.com/ltdrdata/ComfyUI-Manager.git && \
         [ -f "$req" ] && pip install -r "$req" || true; \
     done
 
-# 6b. Install F5-TTS-THAI + ByteDance LatentSync 1.6 (GPU Thai TTS + Lip-Sync)
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential && \
-    git clone --depth 1 https://github.com/bytedance/LatentSync.git /opt/LatentSync && \
-    sed -i 's/providers=\["CUDAExecutionProvider"\]/providers=["CUDAExecutionProvider", "CPUExecutionProvider"]/g' \
-        /opt/LatentSync/latentsync/utils/face_detector.py && \
-    pip install --no-cache-dir \
-        "diffusers>=0.36.0" "accelerate>=0.26.1" "omegaconf>=2.3.0" \
-        "decord==0.6.0" "ffmpeg-python>=0.2.0" "imageio>=2.31.1" "imageio-ffmpeg>=0.5.1" \
-        "kornia>=0.8.0" "lpips>=0.1.4" "face-alignment>=1.4.1" "scenedetect>=0.6.1" \
-        "python_speech_features>=0.6" "DeepCache==0.1.1" \
-        "cython" "onnxruntime-gpu>=1.21.0" "insightface==0.7.3" \
-        "cached_path" "jieba" "librosa" "matplotlib" "pydub" "pypinyin" \
-        "soundfile" "torchdiffeq" "vocos" "x_transformers>=1.31.14" \
-        "pythainlp" "python-crfsuite" "ssg" && \
-    pip install --no-cache-dir --no-deps f5-tts-th && \
-    apt-get purge -y build-essential && apt-get autoremove -y && \
-    rm -rf /var/lib/apt/lists/* /root/.cache /tmp/* && \
-    python3 -c "import sys; sys.path.insert(0, '/opt/LatentSync'); import f5_tts_th.tts, diffusers, insightface, decord, DeepCache, omegaconf, pythainlp, vocos, soundfile, librosa; from latentsync.pipelines.lipsync_pipeline import LipsyncPipeline; print('F5-TTS-THAI + LatentSync 1.6 imports OK')"
-
 # 7. Copy Aoyoyo GHJ scripts, Studio Dashboard, and preset Workflows
 WORKDIR ${APP_DIR}
 COPY scripts/ ${APP_DIR}/scripts/
@@ -95,8 +76,8 @@ COPY dashboard/ ${APP_DIR}/dashboard/
 COPY workflows/ /opt/ComfyUI/user/default/workflows/
 COPY start.sh /start.sh
 
-RUN chmod +x /start.sh ${APP_DIR}/scripts/download_models.py ${APP_DIR}/scripts/thai_dub.py && \
-    sed -i 's/\r$//' /start.sh ${APP_DIR}/scripts/download_models.py ${APP_DIR}/scripts/thai_dub.py
+RUN chmod +x /start.sh ${APP_DIR}/scripts/download_models.py && \
+    sed -i 's/\r$//' /start.sh ${APP_DIR}/scripts/download_models.py
 
 WORKDIR /workspace
 
