@@ -154,6 +154,27 @@ class KeySaveRequest(BaseModel):
     value: str
 
 
+class ThaiDubRequest(BaseModel):
+    mode: str = "dub"  # dub | tts | lipsync
+    video: str = ""  # relative path in ComfyUI/output or ComfyUI/input, or absolute path
+    ref_audio: str = ""  # filename in ComfyUI/input/voice or absolute path
+    ref_text: str = ""
+    gen_text: str = ""
+    audio: str = ""
+    tts_model: str = "v1"
+    tts_step: int = 32
+    tts_cfg: float = 2.0
+    tts_speed: float = 0.95
+    lipsync_steps: int = 20
+    guidance_scale: float = 1.5
+    seed: int = 1247
+    output_prefix: str = "Aoyoyo/thai_dub"
+
+
+_thai_dub_jobs: dict[str, dict[str, Any]] = {}
+_thai_dub_lock = threading.Lock()
+
+
 def _safe_filename(name: str) -> str:
     p = pathlib.Path(name or "upload.png")
     ext = re.sub(r"[^A-Za-z0-9.]", "", p.suffix.lower())
@@ -1004,3 +1025,132 @@ def api_logs(name: str, lines: int = Query(100, ge=10, le=500)):
         return {"name": name, "content": "(log empty or not created yet)"}
     data = fp.read_text(encoding="utf-8", errors="replace").splitlines()
     return {"name": name, "content": "\n".join(data[-lines:])}
+
+
+# ------------------------------------------------------------------
+# Thai Voice Cloning (F5-TTS-THAI) + LatentSync 1.6 Lip-Sync
+# ------------------------------------------------------------------
+@app.post("/api/voice/upload")
+async def api_voice_upload(file: UploadFile = File(...)):
+    voice_dir = COMFY_DIR / "input" / "voice"
+    voice_dir.mkdir(parents=True, exist_ok=True)
+    safe = _safe_filename(file.filename or "voice_ref.wav")
+    dest = voice_dir / safe
+    content = await file.read()
+    dest.write_bytes(content)
+    return {"status": "uploaded", "filename": safe, "path": str(dest), "size": len(content)}
+
+
+def _resolve_media_path(raw: str, search_dirs: list[pathlib.Path]) -> pathlib.Path:
+    if not raw:
+        return pathlib.Path("")
+    p = pathlib.Path(raw)
+    if p.is_absolute() and p.exists():
+        return p
+    for base in search_dirs:
+        cand = base / raw.lstrip("/\\")
+        if cand.exists():
+            return cand
+    return p
+
+
+def _run_thai_dub_job(job_id: str, req: ThaiDubRequest, out_file: pathlib.Path, out_rel: str) -> None:
+    log_file = LOG_DIR / f"thai_dub_{job_id}.log"
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    script = APP_DIR / "scripts" / "thai_dub.py"
+    if not script.exists():
+        script = DASH_DIR.parent / "scripts" / "thai_dub.py"
+
+    vid_path = _resolve_media_path(req.video, [COMFY_DIR / "output", COMFY_DIR / "input"])
+    ref_path = _resolve_media_path(req.ref_audio, [COMFY_DIR / "input" / "voice", COMFY_DIR / "input"])
+    aud_path = _resolve_media_path(req.audio, [COMFY_DIR / "input" / "voice", COMFY_DIR / "output", COMFY_DIR / "input"])
+
+    cmd = [
+        sys.executable,
+        str(script),
+        "--mode", req.mode,
+        "--output", str(out_file),
+        "--tts-model", req.tts_model,
+        "--tts-step", str(req.tts_step),
+        "--tts-cfg", str(req.tts_cfg),
+        "--tts-speed", str(req.tts_speed),
+        "--lipsync-steps", str(req.lipsync_steps),
+        "--guidance-scale", str(req.guidance_scale),
+        "--seed", str(req.seed),
+        "--comfy-url", COMFY_URL,
+        "--comfy-dir", str(COMFY_DIR),
+    ]
+    if req.video:
+        cmd.extend(["--video", str(vid_path)])
+    if req.ref_audio:
+        cmd.extend(["--ref-audio", str(ref_path)])
+    if req.ref_text:
+        cmd.extend(["--ref-text", req.ref_text])
+    if req.gen_text:
+        cmd.extend(["--gen-text", req.gen_text])
+    if req.audio:
+        cmd.extend(["--audio", str(aud_path)])
+
+    t0 = time.time()
+    try:
+        with open(log_file, "w", encoding="utf-8") as lf:
+            proc = subprocess.run(cmd, stdout=lf, stderr=subprocess.STDOUT)
+        tail = "\n".join(log_file.read_text(encoding="utf-8", errors="replace").splitlines()[-40:])
+        with _thai_dub_lock:
+            _thai_dub_jobs[job_id].update(
+                {
+                    "status": "done" if (proc.returncode == 0 and out_file.exists()) else "error",
+                    "returncode": proc.returncode,
+                    "elapsed_sec": round(time.time() - t0, 1),
+                    "output_rel": out_rel if out_file.exists() else "",
+                    "output_size": out_file.stat().st_size if out_file.exists() else 0,
+                    "log_tail": tail,
+                }
+            )
+    except Exception as exc:
+        with _thai_dub_lock:
+            _thai_dub_jobs[job_id].update(
+                {
+                    "status": "error",
+                    "elapsed_sec": round(time.time() - t0, 1),
+                    "error": str(exc),
+                }
+            )
+
+
+@app.post("/api/thai-dub")
+def api_thai_dub(req: ThaiDubRequest):
+    if DEMO_MODE:
+        raise HTTPException(status_code=503, detail="Demo mode — deploy on RunPod GPU to run Thai Dub")
+    job_id = f"dub_{int(time.time())}_{random.randint(1000, 9999)}"
+    ext = ".wav" if req.mode == "tts" else ".mp4"
+    rel_clean = req.output_prefix.strip("/\\") or "Aoyoyo/thai_dub"
+    out_rel = f"{rel_clean}_{job_id}{ext}"
+    out_file = COMFY_DIR / "output" / out_rel
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    with _thai_dub_lock:
+        _thai_dub_jobs[job_id] = {
+            "job_id": job_id,
+            "mode": req.mode,
+            "status": "running",
+            "started_at": time.time(),
+            "output_rel": out_rel,
+            "log_tail": "",
+        }
+    threading.Thread(target=_run_thai_dub_job, args=(job_id, req, out_file, out_rel), daemon=True).start()
+    return {"job_id": job_id, "status": "running", "output_rel": out_rel}
+
+
+@app.get("/api/thai-dub/{job_id}")
+def api_thai_dub_status(job_id: str):
+    with _thai_dub_lock:
+        job = _thai_dub_jobs.get(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Unknown job_id")
+        res = dict(job)
+    if res.get("status") == "running":
+        res["elapsed_sec"] = round(time.time() - res["started_at"], 1)
+        log_file = LOG_DIR / f"thai_dub_{job_id}.log"
+        if log_file.exists():
+            res["log_tail"] = "\n".join(log_file.read_text(encoding="utf-8", errors="replace").splitlines()[-30:])
+    return res
