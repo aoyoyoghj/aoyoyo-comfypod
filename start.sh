@@ -75,9 +75,23 @@ mkdir -p \
     "${COMFY_DIR}/models/loras" \
     "${COMFY_DIR}/models/latent_upscale_models" \
     "${COMFY_DIR}/models/model_patches" \
+    "${COMFY_DIR}/models/latentsync/whisper" \
     "${COMFY_DIR}/input" \
+    "${COMFY_DIR}/input/voice" \
     "${COMFY_DIR}/output" \
     "${COMFY_DIR}/user/default/workflows"
+
+# Link LatentSync checkpoints dir onto /workspace (100 GB Volume Disk)
+if [ -d "/opt/LatentSync" ]; then
+    if [ -d "/opt/LatentSync/checkpoints" ] && [ ! -L "/opt/LatentSync/checkpoints" ]; then
+        cp -rn "/opt/LatentSync/checkpoints/." "${COMFY_DIR}/models/latentsync/" 2>/dev/null || true
+        rm -rf "/opt/LatentSync/checkpoints"
+    fi
+    if [ ! -L "/opt/LatentSync/checkpoints" ]; then
+        ln -s "${COMFY_DIR}/models/latentsync" "/opt/LatentSync/checkpoints"
+    fi
+    echo "[boot] Linked /opt/LatentSync/checkpoints -> ${COMFY_DIR}/models/latentsync"
+fi
 
 # Copy bundled preset workflows if not present
 cp -n "${OPT_COMFY}/user/default/workflows/"*.json "${COMFY_DIR}/user/default/workflows/" 2>/dev/null || true
