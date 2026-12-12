@@ -190,6 +190,28 @@ MODEL_PACKS = {
             ),
         ],
     },
+    "thai-lipsync": {
+        "label": "LatentSync 1.6 Lip-Sync (UNet 512px + Whisper Tiny)",
+        "size_gb": 3.5,
+        "requires": [],
+        "files": [
+            (
+                "ByteDance/LatentSync-1.6",
+                "latentsync_unet.pt",
+                "latentsync/latentsync_unet.pt",
+            ),
+            (
+                "ByteDance/LatentSync-1.6",
+                "whisper/tiny.pt",
+                "latentsync/whisper/tiny.pt",
+            ),
+            (
+                "ByteDance/LatentSync-1.6",
+                "config.json",
+                "latentsync/config.json",
+            ),
+        ],
+    },
 }
 
 
