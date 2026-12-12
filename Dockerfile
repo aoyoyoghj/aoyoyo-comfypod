@@ -74,7 +74,7 @@ RUN git clone --depth 1 https://github.com/bytedance/LatentSync.git /opt/LatentS
     sed -i 's/providers=\["CUDAExecutionProvider"\]/providers=["CUDAExecutionProvider", "CPUExecutionProvider"]/g' \
         /opt/LatentSync/latentsync/utils/face_detector.py && \
     pip install --no-cache-dir \
-        "diffusers==0.32.2" "accelerate>=0.26.1" "omegaconf>=2.3.0" \
+        "diffusers>=0.36.0" "accelerate>=0.26.1" "omegaconf>=2.3.0" \
         "decord==0.6.0" "ffmpeg-python>=0.2.0" "imageio>=2.31.1" "imageio-ffmpeg>=0.5.1" \
         "kornia>=0.8.0" "lpips>=0.1.4" "face-alignment>=1.4.1" "scenedetect>=0.6.1" \
         "python_speech_features>=0.6" "DeepCache==0.1.1" \
