@@ -93,7 +93,15 @@ def run_f5_tts_thai(
     """Run F5-TTS-THAI in an isolated subprocess so all GPU VRAM is released on exit."""
     raw_wav = out_wav.with_suffix(".raw24k.wav")
     inline_code = r"""
-import os, sys, json, soundfile as sf
+import os, sys, json, torch, torchaudio, soundfile as sf
+
+# PyTorch/torchaudio 2.9+ defaults torchaudio.load to torchcodec (not installed);
+# route torchaudio.load cleanly through soundfile so f5_tts_th works on any CUDA/FFmpeg stack.
+def _sf_torchaudio_load(filepath, *args, **kwargs):
+    data, sr = sf.read(str(filepath), dtype="float32", always_2d=True)
+    return torch.from_numpy(data.T.copy()), sr
+
+torchaudio.load = _sf_torchaudio_load
 from f5_tts_th.tts import TTS
 
 cfg_data = json.loads(sys.argv[1])
