@@ -7,7 +7,7 @@
 #   8888 : JupyterLab
 #   22   : SSH (RunPod standard)
 # ==============================================================================
-FROM nvidia/cuda:12.8.1-cudnn-devel-ubuntu24.04
+FROM nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04
 
 LABEL org.opencontainers.image.title="Aoyoyo ComfyPod"
 LABEL org.opencontainers.image.description="Zero-Volume ComfyUI + Studio Dashboard + FileBrowser + JupyterLab for RunPod (Blackwell RTX PRO 4500 Ready)"
@@ -26,9 +26,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     FILEBROWSER_PASS="aoyoyo1234" \
     COMFYUI_EXTRA_ARGS=""
 
-# 1. System packages + Python 3.12 + ffmpeg + aria2 + openssh + build-essential (for insightface)
+# 1. System packages + Python 3.12 + ffmpeg + aria2 + openssh
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 python3-pip python3-venv python3-dev build-essential \
+    python3 python3-pip python3-venv python3-dev \
     git git-lfs curl wget aria2 unzip jq ca-certificates \
     ffmpeg libgl1 libglib2.0-0 libsm6 libxext6 libxrender1 \
     openssh-server tini procps htop nvtop \
@@ -70,7 +70,8 @@ RUN git clone --depth 1 https://github.com/ltdrdata/ComfyUI-Manager.git && \
     done
 
 # 6b. Install F5-TTS-THAI + ByteDance LatentSync 1.6 (GPU Thai TTS + Lip-Sync)
-RUN git clone --depth 1 https://github.com/bytedance/LatentSync.git /opt/LatentSync && \
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential && \
+    git clone --depth 1 https://github.com/bytedance/LatentSync.git /opt/LatentSync && \
     sed -i 's/providers=\["CUDAExecutionProvider"\]/providers=["CUDAExecutionProvider", "CPUExecutionProvider"]/g' \
         /opt/LatentSync/latentsync/utils/face_detector.py && \
     pip install --no-cache-dir \
@@ -83,6 +84,8 @@ RUN git clone --depth 1 https://github.com/bytedance/LatentSync.git /opt/LatentS
         "soundfile" "torchdiffeq" "vocos" "x_transformers>=1.31.14" \
         "pythainlp" "python-crfsuite" "ssg" && \
     pip install --no-cache-dir --no-deps f5-tts-th && \
+    apt-get purge -y build-essential && apt-get autoremove -y && \
+    rm -rf /var/lib/apt/lists/* /root/.cache /tmp/* && \
     python3 -c "import sys; sys.path.insert(0, '/opt/LatentSync'); import f5_tts_th.tts, diffusers, insightface, decord, DeepCache, omegaconf, pythainlp, vocos, soundfile, librosa; from latentsync.pipelines.lipsync_pipeline import LipsyncPipeline; print('F5-TTS-THAI + LatentSync 1.6 imports OK')"
 
 # 7. Copy Aoyoyo GHJ scripts, Studio Dashboard, and preset Workflows
